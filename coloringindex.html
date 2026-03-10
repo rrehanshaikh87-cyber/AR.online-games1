@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kids Color Splash</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f0f8ff;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Header */
+        header {
+            background: #ff6b6b;
+            width: 100%;
+            padding: 10px 0;
+            text-align: center;
+            box-shadow: 0 4px 0 #ee5253;
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            color: white;
+            font-size: 28px;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.2);
+        }
+
+        /* Main Layout */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            width: 100%;
+            max-width: 800px;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            background: white;
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Colors */
+        .colors {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .color-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .color-btn:active { transform: scale(0.9); }
+        .color-btn.active { border: 4px solid #333; transform: scale(1.1); }
+
+        /* Tools */
+        .tools {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .tool-btn {
+            background: #48dbfb;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #0abde3;
+            font-family: inherit;
+        }
+
+        .tool-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .btn-clear { background: #ff9f43; box-shadow: 0 4px 0 #e58e26; }
+        .btn-eraser { background: #c8d6e5; color: #333; box-shadow: 0 4px 0 #8395a7; }
+
+        /* Canvas */
+        .canvas-wrapper {
+            flex: 1;
+            background: white;
+            border-radius: 15px;
+            border: 4px dashed #bdc3c7;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        /* Stamps/Stickers (Optional Fun) */
+        .stickers {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+            justify-content: center;
+            width: 100%;
+        }
+        .sticker {
+            font-size: 30px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            user-select: none;
+        }
+        .sticker:active { transform: scale(1.5); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎨 Kids Color Splash</h1>
+    </header>
+
+    <div class="game-container">
+        
+        <div class="toolbar">
+            <!-- Color Palette -->
+            <div class="colors">
+                <div class="color-btn active" style="background: #ff6b6b;" onclick="setColor('#ff6b6b', this)"></div>
+                <div class="color-btn" style="background: #feca57;" onclick="setColor('#feca57', this)"></div>
+                <div class="color-btn" style="background: #1dd1a1;" onclick="setColor('#1dd1a1', this)"></div>
+                <div class="color-btn" style="background: #54a0ff;" onclick="setColor('#54a0ff', this)"></div>
+                <div class="color-btn" style="background: #5f27cd;" onclick="setColor('#5f27cd', this)"></div>
+                <div class="color-btn" style="background: #ff9ff3;" onclick="setColor('#ff9ff3', this)"></div>
+                <div class="color-btn" style="background: #576574;" onclick="setColor('#576574', this)"></div>
+                <div class="color-btn" style="background: #ffffff; border: 2px solid #ccc;" onclick="setColor('#ffffff', this)"></div>
+            </div>
+
+            <!-- Brush Sizes -->
+            <div class="tools">
+                <button class="tool-btn" onclick="setSize(5)">Thin</button>
+                <button class="tool-btn" onclick="setSize(15)">Thick</button>
+                <button class="tool-btn btn-eraser" onclick="setEraser()">Eraser</button>
+                <button class="tool-btn btn-clear" onclick="clearCanvas()">Clear All</button>
+            </div>
+        </div>
+
+        <div class="canvas-wrapper">
+            <canvas id="paintCanvas"></canvas>
+        </div>
+
+        <!-- Stickers -->
+        <div class="stickers">
+            <div class="sticker" onclick="stamp('⭐')">⭐</div>
+            <div class="sticker" onclick="stamp('❤️')">❤️</div>
+            <div class="sticker" onclick="stamp('🌈')">🌈</div>
+            <div class="sticker" onclick="stamp('🦄')">🦄</div>
+            <div class="sticker" onclick="stamp('🚀')">🚀</div>
+        </div>
+
+    </div>
+
+<script>
+    const canvas = document.getElementById('paintCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // State
+    let isPainting = false;
+    let lastX = 0;
+    let lastY = 0;
+    let currentColor = '#ff6b6b';
+    let currentSize = 15;
+    let isEraser = false;
+
+    // Resize Canvas to fit container
+    function resizeCanvas() {
+        const wrapper = canvas.parentElement;
+        canvas.width = wrapper.clientWidth;
+        canvas.height = wrapper.clientHeight;
+        
+        // Reset context properties after resize
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    // Initial call
+    setTimeout(resizeCanvas, 10); // Slight delay to ensure DOM is ready
+
+    // --- Drawing Logic ---
+
+    function startPosition(e) {
+        isPainting = true;
+        [lastX, lastY] = getCoordinates(e);
+    }
+
+    function endPosition() {
+        isPainting = false;
+        ctx.beginPath(); // Reset path so lines don't connect
+    }
+
+    function draw(e) {
+        if (!isPainting) return;
+        
+        const [x, y] = getCoordinates(e);
+
+        ctx.lineWidth = currentSize;
+        ctx.lineCap = 'round';
+        
+        if (isEraser) {
+            ctx.strokeStyle = '#ffffff'; // White acts as eraser on white bg
+        } else {
+            ctx.strokeStyle = currentColor;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+
+        [lastX, lastY] = [x, y];
+    }
+
+    function getCoordinates(e) {
+        const rect = canvas.getBoundingClientRect();
+        let clientX, clientY;
+
+        if (e.changedTouches) {
+            clientX = e.changedTouches[0].clientX;
+            clientY = e.changedTouches[0].clientY;
+        } else {
+            clientX = e.clientX;
+            clientY = e.clientY;
+        }
+
+        return [clientX - rect.left, clientY - rect.top];
+    }
+
+    // --- Event Listeners ---
+
+    // Mouse
+    canvas.addEventListener('mousedown', startPosition);
+    canvas.addEventListener('mouseup', endPosition);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseout', endPosition);
+
+    // Touch
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startPosition(e); });
+    canvas.addEventListener('touchend', (e) => { e.preventDefault(); endPosition(); });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); });
+
+
+    // --- Toolbar Functions ---
+
+    function setColor(color, btn) {
+        isEraser = false;
+        currentColor = color;
+        
+        // Visual update
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function setSize(size) {
+        currentSize = size;
+    }
+
+    function setEraser() {
+        isEraser = true;
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    function clearCanvas() {
+        // Confirmation for accidental clicks? No, for kids keep it instant!
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function stamp(emoji) {
+        // Add a random sticker in the center
+        const x = canvas.width / 2;
+        const y = canvas.height / 2;
+        
+        ctx.font = '50px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(emoji, x + (Math.random() * 100 - 50), y + (Math.random() * 100 - 50));
+    }
+
+</script>
+</body>
+</html>

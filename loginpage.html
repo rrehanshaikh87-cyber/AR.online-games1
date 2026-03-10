@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Profile Login</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --dark: #2d3436;
+            --light: #dfe6e9;
+            --accent: #00cec9;
+            --danger: #ff7675;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: #0f0f0f;
+            background-image: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* --- Login / Profile Selection Screen --- */
+        .login-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            transition: all 0.5s ease;
+        }
+
+        .login-container.hidden {
+            transform: scale(0.8);
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+        }
+
+        h1 { margin-bottom: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; }
+        p { margin-bottom: 30px; color: #b2bec3; }
+
+        /* Avatar Grid */
+        .avatar-grid {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .avatar {
+            width: 70px;
+            height: 70px;
+            background: var(--dark);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 35px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .avatar:hover { transform: translateY(-5px); }
+        .avatar.selected {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent);
+            background: #2d3436;
+        }
+
+        /* Username Input */
+        .input-group { position: relative; margin-bottom: 30px; }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 20px;
+            border-radius: 30px;
+            border: 2px solid #636e72;
+            background: transparent;
+            color: white;
+            font-size: 18px;
+            outline: none;
+            transition: 0.3s;
+            text-align: center;
+        }
+
+        input[type="text"]:focus { border-color: var(--accent); }
+
+        /* Play Button */
+        .play-btn {
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4);
+            transition: transform 0.2s;
+            text-transform: uppercase;
+        }
+
+        .play-btn:hover { transform: scale(1.05); }
+        .play-btn:active { transform: scale(0.95); }
+
+        /* --- Game Dashboard (After Login) --- */
+        .game-dashboard {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+            z-index: 10;
+        }
+
+        .game-dashboard.active {
+            opacity: 1;
+            pointer-events: auto;
+            background: #2d3436;
+        }
+
+        .user-card {
+            background: white;
+            color: var(--dark);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            animation: slideIn 0.5s ease;
+        }
+
+        .big-avatar { font-size: 80px; margin-bottom: 10px; display: block; }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+
+        .stat-box {
+            background: #dfe6e9;
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+        .stat-box span { display: block; font-size: 20px; font-weight: bold; color: var(--primary); }
+
+        .logout-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div class="login-container" id="loginScreen">
+        <h1>Select Hero</h1>
+        <p>Choose your character and enter your name</p>
+
+        <div class="avatar-grid">
+            <div class="avatar selected" onclick="selectAvatar(this, '👾')">👾</div>
+            <div class="avatar" onclick="selectAvatar(this, '🤖')">🤖</div>
+            <div class="avatar" onclick="selectAvatar(this, '👽')">👽</div>
+            <div class="avatar" onclick="selectAvatar(this, '🦄')">🦄</div>
+            <div class="avatar" onclick="selectAvatar(this, '🐉')">🐉</div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="usernameInput" placeholder="Enter Nickname" maxlength="10">
+        </div>
+
+        <button class="play-btn" onclick="startGame()">PLAY NOW</button>
+    </div>
+
+    <!-- GAME PROFILE SCREEN -->
+    <div class="game-dashboard" id="dashboard">
+        <div class="user-card">
+            <span class="big-avatar" id="displayAvatar">👾</span>
+            <h2 id="displayName">Player</h2>
+            
+            <div class="stats">
+                <div class="stat-box">
+                    <span id="levelDisplay">1</span>
+                    Level
+                </div>
+                <div class="stat-box">
+                    <span id="scoreDisplay">0</span>
+                    Score
+                </div>
+            </div>
+
+            <button class="play-btn" style="font-size: 16px; padding: 10px 30px;" onclick="addScore()">Play Game (+100)</button>
+            
+            <br>
+            <button class="logout-btn" onclick="logout()">Switch Profile</button>
+        </div>
+    </div>
+
+<script>
+    // Default State
+    let selectedAvatar = '👾';
+    let userProfile = {
+        name: 'Guest',
+        avatar: '👾',
+        score: 0,
+        level: 1
+    };
+
+    // On Load
+    window.onload = () => {
+        const savedProfile = localStorage.getItem('gameProfile');
+        if (savedProfile) {
+            userProfile = JSON.parse(savedProfile);
+            enterGame(false); // Enter directly without animation
+        }
+    };
+
+    // 1. Handle Avatar Selection
+    function selectAvatar(element, avatar) {
+        // Remove 'selected' from all
+        document.querySelectorAll('.avatar').forEach(el => el.classList.remove('selected'));
+        // Add to clicked
+        element.classList.add('selected');
+        selectedAvatar = avatar;
+    }
+
+    // 2. Start Game (Login)
+    function startGame() {
+        const nameInput = document.getElementById('usernameInput').value.trim();
+        
+        if (nameInput === "") {
+            alert("Please enter a nickname!");
+            return;
+        }
+
+        // Update Profile
+        userProfile.name = nameInput;
+        userProfile.avatar = selectedAvatar;
+        
+        // Save to local storage
+        saveProfile();
+
+        // Animate transition
+        enterGame(true);
+    }
+
+    // 3. Enter Game (Show Dashboard)
+    function enterGame(animate) {
+        const loginScreen = document.getElementById('loginScreen');
+        const dashboard = document.getElementById('dashboard');
+
+        // Update UI
+        document.getElementById('displayAvatar').textContent = userProfile.avatar;
+        document.getElementById('displayName').textContent = userProfile.name;
+        updateStats();
+
+        if (animate) {
+            loginScreen.classList.add('hidden');
+            setTimeout(() => {
+                dashboard.classList.add('active');
+            }, 500);
+        } else {
+            loginScreen.classList.add('hidden');
+            dashboard.classList.add('active');
+        }
+    }
+
+    // 4. Game Logic (Dummy)
+    function addScore() {
+        userProfile.score += 100;
+        
+        // Level up every 500 points
+        if(userProfile.score % 500 === 0) {
+            userProfile.level++;
+            alert("LEVEL UP! You are now level " + userProfile.level);
+        }
+        
+        updateStats();
+        saveProfile();
+    }
+
+    function updateStats() {
+        document.getElementById('scoreDisplay').textContent = userProfile.score;
+        document.getElementById('levelDisplay').textContent = userProfile.level;
+    }
+
+    // 5. Save & Logout
+    function saveProfile() {
+        localStorage.setItem('gameProfile', JSON.stringify(userProfile));
+    }
+
+    function logout() {
+        // Don't clear score, just let them switch user/avatar
+        // If you want to delete data: localStorage.removeItem('gameProfile');
+        
+        const dashboard = document.getElementById('dashboard');
+        const loginScreen = document.getElementById('loginScreen');
+
+        dashboard.classList.remove('active');
+        
+        setTimeout(() => {
+            loginScreen.classList.remove('hidden');
+            // Reset input
+            document.getElementById('usernameInput').value = '';
+        }, 500);
+    }
+</script>
+
+</body>
+</html>

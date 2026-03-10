@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ball Sort Puzzle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #fff;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .game-info span {
+            background: rgba(255,255,255,0.1);
+            padding: 8px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(56, 239, 125, 0.4);
+        }
+
+        #game-board {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            max-width: 800px;
+            padding: 20px;
+        }
+
+        .tube {
+            width: 60px;
+            height: 200px;
+            background: linear-gradient(180deg, 
+                rgba(255,255,255,0.1) 0%,
+                rgba(255,255,255,0.05) 100%);
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: none;
+            border-radius: 0 0 25px 25px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            padding: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tube::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -3px;
+            right: -3px;
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px 5px 0 0;
+        }
+
+        .tube:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.5);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .tube.selected {
+            transform: translateY(-15px);
+            border-color: #ffd700;
+            box-shadow: 0 15px 40px rgba(255, 215, 0, 0.3);
+        }
+
+        .tube.selected::before {
+            background: #ffd700;
+        }
+
+        .ball {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: inset -5px -5px 10px rgba(0,0,0,0.3),
+                        inset 5px 5px 10px rgba(255,255,255,0.3),
+                        2px 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .ball:last-child {
+            border-radius: 50% 50% 5px 5px;
+        }
+
+        .ball:first-child {
+            border-radius: 5px 5px 50% 50%;
+        }
+
+        /* Ball Colors */
+        .ball-red { background: linear-gradient(135deg, #ff6b6b, #ee5a5a); }
+        .ball-blue { background: linear-gradient(135deg, #48dbfb, #0abde3); }
+        .ball-green { background: linear-gradient(135deg, #26de81, #20bf6b); }
+        .ball-yellow { background: linear-gradient(135deg, #fed330, #f7b731); }
+        .ball-purple { background: linear-gradient(135deg, #a55eea, #8854d0); }
+        .ball-orange { background: linear-gradient(135deg, #fd9644, #fa8231); }
+        .ball-pink { background: linear-gradient(135deg, #ff9ff3, #f368e0); }
+        .ball-cyan { background: linear-gradient(135deg, #4bcffa, #0fbcf9); }
+
+        .ball.animate-drop {
+            animation: dropIn 0.3s ease-out;
+        }
+
+        .ball.animate-select {
+            animation: selectPop 0.2s ease-out;
+        }
+
+        @keyframes dropIn {
+            0% { transform: translateY(-100px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes selectPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .win-message {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .win-message h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #ffd700, #ffaa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .win-message p {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-btn {
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .difficulty-btn.active {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎨 Ball Sort Puzzle</h1>
+    
+    <div class="difficulty-selector">
+        <button class="difficulty-btn active" onclick="setDifficulty('easy')">Easy (4 Colors)</button>
+        <button class="difficulty-btn" onclick="setDifficulty('medium')">Medium (6 Colors)</button>
+        <button class="difficulty-btn" onclick="setDifficulty('hard')">Hard (8 Colors)</button>
+    </div>
+
+    <div class="game-info">
+        <span>Level: <span id="level">1</span></span>
+        <span>Moves: <span id="moves">0</span></span>
+    </div>
+
+    <div class="controls">
+        <button class="btn-primary" onclick="resetLevel()">🔄 Reset</button>
+        <button class="btn-secondary" onclick="newGame()">🎲 New Game</button>
+        <button class="btn-success" onclick="undoMove()">↩️ Undo</button>
+    </div>
+
+    <div id="game-board"></div>
+
+    <div id="win-message" class="win-message hidden">
+        <h2>🎉 Level Complete!</h2>
+        <p>Completed in <span id="final-moves">0</span> moves</p>
+        <button class="btn-primary" onclick="nextLevel()">Next Level ➡️</button>
+    </div>
+
+    <script>
+        // Game Configuration
+        const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
+        const BALLS_PER_TUBE = 4;
+        
+        // Game State
+        let tubes = [];
+        let selectedTube = null;
+        let moves = 0;
+        let level = 1;
+        let moveHistory = [];
+        let currentDifficulty = 'easy';
+        
+        // Difficulty Settings
+        const difficultySettings = {
+            easy: { colors: 4, emptyTubes: 2 },
+            medium: { colors: 6, emptyTubes: 2 },
+            hard: { colors: 8, emptyTubes: 2 }
+        };
+
+        // Initialize Game
+        function initGame() {
+            const settings = difficultySettings[currentDifficulty];
+            const numColors = settings.colors;
+            const numEmpty = settings.emptyTubes;
+            const totalTubes = numColors + numEmpty;
+            
+            // Create color array (4 balls of each color)
+            let allBalls = [];
+            for (let i = 0; i < numColors; i++) {
+                for (let j = 0; j < BALLS_PER_TUBE; j++) {
+                    allBalls.push(COLORS[i]);
+                }
+            }
+            
+            // Shuffle balls using Fisher-Yates algorithm
+            for (let i = allBalls.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allBalls[i], allBalls[j]] = [allBalls[j], allBalls[i]];
+            }
+            
+            // Distribute balls into tubes
+            tubes = [];
+            for (let i = 0; i < numColors; i++) {
+                const tube = [];
+                for (let j = 0; j < BALLS_PER_TUBE; j++) {
+                    tube.push(allBalls[i * BALLS_PER_TUBE + j]);
+                }
+                tubes.push(tube);
+            }
+            
+            // Add empty tubes
+            for (let i = 0; i < numEmpty; i++) {
+                tubes.push([]);
+            }
+            
+            selectedTube = null;
+            moves = 0;
+            moveHistory = [];
+            
+            updateUI();
+            renderBoard();
+        }
+
+        // Render the game board
+        function renderBoard() {
+            const board = document.getElementById('game-board');
+            board.innerHTML = '';
+            
+            tubes.forEach((tube, index) => {
+                const tubeElement = document.createElement('div');
+                tubeElement.className = 'tube' + (selectedTube === index ? ' selected' : '');
+                tubeElement.onclick = () => handleTubeClick(index);
+                
+                tube.forEach((color, ballIndex) => {
+                    const ball = document.createElement('div');
+                    ball.className = `ball ball-${color}`;
+                    if (ballIndex === tube.length - 1 && selectedTube === index) {
+                        ball.classList.add('animate-select');
+                    }
+                    tubeElement.appendChild(ball);
+                });
+                
+                board.appendChild(tubeElement);
+            });
+        }
+
+        // Handle tube click
+        function handleTubeClick(tubeIndex) {
+            if (selectedTube === null) {
+                // Select a tube (only if it has balls)
+                if (tubes[tubeIndex].length > 0) {
+                    selectedTube = tubeIndex;
+                    renderBoard();
+                }
+            } else if (selectedTube === tubeIndex) {
+                // Deselect if clicking the same tube
+                selectedTube = null;
+                renderBoard();
+            } else {
+                // Try to move ball
+                if (isValidMove(selectedTube, tubeIndex)) {
+                    moveBall(selectedTube, tubeIndex);
+                } else {
+                    // If invalid move, select the new tube if it has balls
+                    if (tubes[tubeIndex].length > 0) {
+                        selectedTube = tubeIndex;
+                        renderBoard();
+                    }
+                }
+            }
+        }
+
+        // Check if move is valid
+        function isValidMove(fromIndex, toIndex) {
+            const fromTube = tubes[fromIndex];
+            const toTube = tubes[toIndex];
+            
+            // Can't move from empty tube (already handled in selection)
+            if (fromTube.length === 0) return false;
+            
+            // Can't move to full tube
+            if (toTube.length >= BALLS_PER_TUBE) return false;
+            
+            // Can move to empty tube
+            if (toTube.length === 0) return true;
+            
+            // Can move to tube with same color on top
+            const fromBall = fromTube[fromTube.length - 1];
+            const toBall = toTube[toTube.length - 1];
+            return fromBall === toBall;
+        }
+
+        // Move ball with animation
+        function moveBall(fromIndex, toIndex) {
+            const ball = tubes[fromIndex].pop();
+            tubes[toIndex].push(ball);
+            
+            // Save move to history
+            moveHistory.push({ from: fromIndex, to: toIndex });
+            
+            moves++;
+            selectedTube = null;
+            
+            updateUI();
+            renderBoard();
+            
+            // Check for win
+            if (checkWin()) {
+                setTimeout(showWinMessage, 500);
+            }
+        }
+
+        // Check win condition
+        function checkWin() {
+            for (const tube of tubes) {
+                if (tube.length === 0) continue;
+                if (tube.length !== BALLS_PER_TUBE) return false;
+                
+                // Check if all balls in tube are same color
+                const color = tube[0];
+                if (!tube.every(ball => ball === color)) return false;
+            }
+            return true;
+        }
+
+        // Show win message
+        function showWinMessage() {
+            document.getElementById('final-moves').textContent = moves;
+            document.getElementById('win-message').classList.remove('hidden');
+        }
+
+        // Next level
+        function nextLevel() {
+            level++;
+            document.getElementById('win-message').classList.add('hidden');
+            initGame();
+        }
+
+        // Reset current level
+        function resetLevel() {
+            // This would need a copy of initial state
+            // For simplicity, we'll start a new game
+            newGame();
+        }
+
+        // New game
+        function newGame() {
+            level = 1;
+            initGame();
+        }
+
+        // Undo move
+        function undoMove() {
+            if (moveHistory.length === 0) return;
+            
+            const lastMove = moveHistory.pop();
+            const ball = tubes[lastMove.to].pop();
+            tubes[lastMove.from].push(ball);
+            moves--;
+            selectedTube = null;
+            
+            updateUI();
+            renderBoard();
+        }
+
+        // Update UI
+        function updateUI() {
+            document.getElementById('level').textContent = level;
+            document.getElementById('moves').textContent = moves;
+        }
+
+        // Set difficulty
+        function setDifficulty(difficulty) {
+            currentDifficulty = difficulty;
+            
+            // Update button states
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            newGame();
+        }
+
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>

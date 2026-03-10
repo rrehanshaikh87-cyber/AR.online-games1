@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaming Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .login-container {
+            background: cyan;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: 300px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #000000;
+        }
+        .forgot-password {
+            text-align: center;
+            margin-top: 10px;
+            
+        }
+        .forgot-password a {
+            color: #007BFF;
+            text-decoration: none;
+        }
+        .forgot-password a:hover {
+            text-decoration: underline;<a> ''
+        }
+    </style>
+</head>u
+<body>
+    <div class="login-container">
+        <h2>WELCOME to our gaming web</h2>
+        <form action="/login" method="post"> <!-- Replace with your backend endpoint -->
+            <label for="gaming-id">Gaming ID</label>
+            <input type="text" id="gaming-id" name="gaming-id" required>
+
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" name="ajax" required>
+
+            <button type="button" onclick="window.location.href='index.html'">Login</button>
+        </form>
+        <div class="forgot-password">
+            <a href="/forgot-password">Forgot Password?</a> <!-- Link to your password reset page -->
+            <a href="index.html" target="_blank">Go to the next page (opens in new tab)</a>
+
+
+
+ 
+
+        </div>
+    </div>
+</body>
+</html>

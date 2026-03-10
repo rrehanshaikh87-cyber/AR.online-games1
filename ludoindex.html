@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Rider Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #2c3e50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            background-color: #555;
+            display: block;
+            border-radius: 4px;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Let clicks pass through to canvas if needed */
+        }
+
+        #score-board {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 2px 2px 2px #000;
+        }
+
+        #start-screen, #game-over-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 20px 40px;
+            text-align: center;
+            border-radius: 10px;
+            pointer-events: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        h1 { margin: 0; color: #f1c40f; }
+        p { margin: 0; font-size: 14px; color: #ccc; }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 18px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover { background-color: #c0392b; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
+        
+        <div id="ui-layer">
+            <div id="score-board">Score: 0</div>
+
+            <div id="start-screen">
+                <h1>TRAFFIC RIDER</h1>
+                <p>Use <b>Left/Right Arrow</b> or <b>A/D</b> to move.</p>
+                <p>Dodge the traffic!</p>
+                <button onclick="startGame()">Start Game</button>
+            </div>
+
+            <div id="game-over-screen" class="hidden">
+                <h1>CRASHED!</h1>
+                <p>Final Score: <span id="final-score">0</span></p>
+                <button onclick="startGame()">Try Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score-board');
+        const finalScoreElement = document.getElementById('final-score');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+
+        // Game Constants
+        const LANE_WIDTH = canvas.width / 3; // 3 lanes
+        const PLAYER_WIDTH = 50;
+        const PLAYER_HEIGHT = 80;
+        const ENEMY_WIDTH = 50;
+        const ENEMY_HEIGHT = 80;
+        
+        // Game State
+        let gameRunning = false;
+        let score = 0;
+        let gameSpeed = 5;
+        let animationId;
+        let lineOffset = 0;
+
+        // Player Object
+        const player = {
+            x: canvas.width / 2 - PLAYER_WIDTH / 2,
+            y: canvas.height - PLAYER_HEIGHT - 20,
+            width: PLAYER_WIDTH,
+            height: PLAYER_HEIGHT,
+            speed: 7,
+            dx: 0,
+            color: '#3498db' // Blue bike
+        };
+
+        // Enemies Array
+        let enemies = [];
+
+        // Input Handling
+        const keys = {
+            ArrowLeft: false,
+            ArrowRight: false,
+            a: false,
+            d: false
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (keys.hasOwnProperty(e.key)) keys[e.key] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (keys.hasOwnProperty(e.key)) keys[e.key] = false;
+        });
+
+        // Helper: Draw a rectangle (Car/Bike)
+        function drawRect(x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, w, h);
+            
+            // Add some detail (windshield/lights) to look like a vehicle
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillRect(x + 5, y + 10, w - 10, 15); // Windshield
+            ctx.fillStyle = '#f1c40f'; // Headlights
+            ctx.fillRect(x + 5, y, 10, 5);
+            ctx.fillRect(x + w - 15, y, 10, 5);
+        }
+
+        // Helper: Draw the Road
+        function drawRoad() {
+            // Road Background
+            ctx.fillStyle = '#555';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Lane Markers
+            ctx.strokeStyle = '#fff';
+            ctx.setLineDash([20, 20]);
+            ctx.lineWidth = 4;
+            
+            // Move lines to simulate speed
+            lineOffset += gameSpeed;
+            if (lineOffset > 40) lineOffset = 0;
+
+            ctx.beginPath();
+            // Left Lane Divider
+            ctx.moveTo(LANE_WIDTH, -40 + lineOffset);
+            ctx.lineTo(LANE_WIDTH, canvas.height);
+            // Right Lane Divider
+            ctx.moveTo(LANE_WIDTH * 2, -40 + lineOffset);
+            ctx.lineTo(LANE_WIDTH * 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset
+        }
+
+        function updatePlayer() {
+            // Move Left
+            if (keys.ArrowLeft || keys.a) {
+                player.x -= player.speed;
+            }
+            // Move Right
+            if (keys.ArrowRight || keys.d) {
+                player.x += player.speed;
+            }
+
+            // Boundaries
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+        }
+
+        function spawnEnemy() {
+            // Random lane (0, 1, or 2)
+            const lane = Math.floor(Math.random() * 3);
+            const enemyX = (lane * LANE_WIDTH) + (LANE_WIDTH / 2) - (ENEMY_WIDTH / 2);
+            
+            // Random color
+            const colors = ['#e74c3c', '#2ecc71', '#9b59b6', '#e67e22'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+
+            enemies.push({
+                x: enemyX,
+                y: -ENEMY_HEIGHT,
+                width: ENEMY_WIDTH,
+                height: ENEMY_HEIGHT,
+                color: color,
+                speed: gameSpeed * 0.8 // Enemies move slightly slower than the road to simulate overtaking
+            });
+        }
+
+        function updateEnemies() {
+            // Spawn logic: roughly every 60 frames (1 second), decrease as speed increases
+            if (Math.random() < 0.02 + (score * 0.0001)) {
+                // Prevent overlapping spawns too close
+                if (enemies.length === 0 || enemies[enemies.length - 1].y > 100) {
+                    spawnEnemy();
+                }
+            }
+
+            for (let i = 0; i < enemies.length; i++) {
+                let e = enemies[i];
+                e.y += gameSpeed; // Move down relative to road speed
+
+                // Collision Detection
+                if (
+                    player.x < e.x + e.width &&
+                    player.x + player.width > e.x &&
+                    player.y < e.y + e.height &&
+                    player.y + player.height > e.y
+                ) {
+                    gameOver();
+                    return;
+                }
+
+                // Remove off-screen enemies
+                if (e.y > canvas.height) {
+                    enemies.splice(i, 1);
+                    i--;
+                    score += 10;
+                    scoreElement.innerText = "Score: " + score;
+                    
+                    // Increase difficulty
+                    if (score % 50 === 0) {
+                        gameSpeed += 0.5;
+                    }
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawRoad();
+            
+            // Draw Player
+            drawRect(player.x, player.y, player.width, player.height, player.color);
+
+            // Draw Enemies
+            enemies.forEach(e => {
+                drawRect(e.x, e.y, e.width, e.height, e.color);
+            });
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            updatePlayer();
+            updateEnemies();
+            draw();
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            // Reset State
+            gameRunning = true;
+            score = 0;
+            gameSpeed = 5;
+            enemies = [];
+            player.x = canvas.width / 2 - PLAYER_WIDTH / 2;
+            scoreElement.innerText = "Score: 0";
+            
+            // UI
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            cancelAnimationFrame(animationId);
+            finalScoreElement.innerText = score;
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        // Initial Draw
+        drawRoad();
+        drawRect(player.x, player.y, player.width, player.height, player.color);
+
+    </script>
+</body>
+</html>

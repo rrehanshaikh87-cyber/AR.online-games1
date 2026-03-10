@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fruit Catcher</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #87CEEB; /* Sky Blue */
+            overflow: hidden; /* Prevent scrolling */
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            touch-action: none; /* Disable default touch actions */
+        }
+
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F7FA 100%);
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .score-board {
+            font-size: 40px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 3px 3px 0px #000;
+            background: rgba(0,0,0,0.2);
+            padding: 10px 30px;
+            border-radius: 30px;
+            display: inline-block;
+        }
+
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            color: #ffeb3b;
+            text-shadow: 4px 4px 0px #e91e63;
+            display: none;
+            pointer-events: none;
+            animation: pop 0.5s ease-out;
+            text-align: center;
+        }
+
+        @keyframes pop {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            80% { transform: translate(-50%, -50%) scale(1.2); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .start-btn {
+            background: #ffeb3b;
+            color: #e91e63;
+            font-size: 40px;
+            padding: 20px 60px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #c2185b;
+            font-family: inherit;
+            font-weight: bold;
+            animation: bounce 1s infinite;
+        }
+
+        .start-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #c2185b;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div class="score-board">Yum: <span id="score">0</span></div>
+    </div>
+
+    <div id="message">YUMMY!</div>
+
+    <div class="start-screen" id="startScreen">
+        <h1 style="color: white; font-size: 50px; text-shadow: 3px 3px #000; margin-bottom: 20px;">Fruit Catcher</h1>
+        <button class="start-btn" onclick="startGame()">PLAY!</button>
+        <p style="color: white; margin-top: 20px; font-size: 20px;">Move the basket to catch the fruit!</p>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const msgEl = document.getElementById('message');
+    const startScreen = document.getElementById('startScreen');
+
+    // Game State
+    let score = 0;
+    let isGameRunning = false;
+    let basketX = 0;
+    let fruits = [];
+    let frame = 0;
+
+    // Configuration
+    const basketWidth = 100;
+    const basketHeight = 60;
+    const fruitSize = 40;
+    const gravity = 2;
+
+    // Fruits definition (Colors and Shapes)
+    const fruitTypes = [
+        { color: '#ff5252', type: 'apple', icon: '🍎' },
+        { color: '#ffeb3b', type: 'banana', icon: '🍌' },
+        { color: '#ff9800', type: 'orange', icon: '🍊' },
+        { color: '#8bc34a', type: 'pear', icon: '🍐' }
+    ];
+
+    // Resize handling
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        basketX = canvas.width / 2 - basketWidth / 2;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Input Handling (Mouse & Touch)
+    function moveBasket(x) {
+        basketX = x - basketWidth / 2;
+        // Keep basket within screen
+        if (basketX < 0) basketX = 0;
+        if (basketX + basketWidth > canvas.width) basketX = canvas.width - basketWidth;
+    }
+
+    canvas.addEventListener('mousemove', (e) => moveBasket(e.clientX));
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        moveBasket(e.touches[0].clientX);
+    }, { passive: false });
+
+    // Game Loop
+    function startGame() {
+        startScreen.style.display = 'none';
+        score = 0;
+        scoreEl.innerText = score;
+        fruits = [];
+        isGameRunning = true;
+        loop();
+    }
+
+    function spawnFruit() {
+        const type = fruitTypes[Math.floor(Math.random() * fruitTypes.length)];
+        fruits.push({
+            x: Math.random() * (canvas.width - fruitSize),
+            y: -50,
+            ...type
+        });
+    }
+
+    function showFloatingText(text) {
+        msgEl.innerText = text;
+        msgEl.style.display = 'block';
+        msgEl.style.left = (canvas.width/2) + 'px';
+        msgEl.style.top = (canvas.height/2) + 'px';
+        
+        // Reset animation
+        msgEl.style.animation = 'none';
+        msgEl.offsetHeight; /* trigger reflow */
+        msgEl.style.animation = 'pop 0.5s ease-out';
+
+        setTimeout(() => {
+            msgEl.style.display = 'none';
+        }, 800);
+    }
+
+    function loop() {
+        if (!isGameRunning) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Background Grass
+        ctx.fillStyle = '#4CAF50';
+        ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
+        
+        // Draw Clouds (Simple circles)
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.beginPath(); ctx.arc(100, 100, 40, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(150, 120, 50, 0, Math.PI*2); ctx.fill();
+        
+        ctx.beginPath(); ctx.arc(canvas.width - 150, 80, 60, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(canvas.width - 80, 100, 40, 0, Math.PI*2); ctx.fill();
+
+
+        // Spawn fruits
+        if (frame % 60 === 0) { // Every 1 second approx
+            spawnFruit();
+        }
+
+        // Update & Draw Fruits
+        for (let i = fruits.length - 1; i >= 0; i--) {
+            let f = fruits[i];
+            f.y += gravity;
+
+            // Draw Fruit
+            ctx.font = '40px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(f.icon, f.x + fruitSize/2, f.y + fruitSize/2);
+
+            // Collision Detection (Basket)
+            if (
+                f.y + fruitSize > canvas.height - 80 - basketHeight && // Height check
+                f.y < canvas.height - 80 && // Not passed basket
+                f.x + fruitSize > basketX && // X overlap
+                f.x < basketX + basketWidth
+            ) {
+                // Caught!
+                score++;
+                scoreEl.innerText = score;
+                fruits.splice(i, 1);
+                
+                // Effects
+                if(score % 5 === 0) showFloatingText("WOW! " + score);
+                else if(score % 3 === 0) showFloatingText("YUM!");
+                else showFloatingText("😋");
+                continue;
+            }
+
+            // Remove if off screen
+            if (f.y > canvas.height) {
+                fruits.splice(i, 1);
+            }
+        }
+
+        // Draw Basket
+        // Basket Body
+        ctx.fillStyle = '#8d6e63'; // Brown
+        ctx.beginPath();
+        ctx.moveTo(basketX, canvas.height - 80 - basketHeight);
+        ctx.lineTo(basketX + basketWidth, canvas.height - 80 - basketHeight);
+        ctx.lineTo(basketX + basketWidth - 10, canvas.height - 80);
+        ctx.lineTo(basketX + 10, canvas.height - 80);
+        ctx.fill();
+        
+        // Basket Rim
+        ctx.fillStyle = '#5d4037';
+        ctx.fillRect(basketX - 5, canvas.height - 80 - basketHeight, basketWidth + 10, 10);
+
+        frame++;
+        requestAnimationFrame(loop);
+    }
+
+</script>
+</body>
+</html>
